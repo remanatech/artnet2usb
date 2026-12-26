@@ -204,6 +204,8 @@ async function checkForUpdate(): Promise<void> {
 async function buildState(): Promise<AppState> {
   const names = store.deviceNames
   const connected = await engine.listDevices()
+  // Real USB interfaces first; PCs also list built-in ports (/dev/ttyS*, COM1, Bluetooth).
+  connected.sort((a, b) => Number(!a.vendorId) - Number(!b.vendorId))
   const devices: UsbDevice[] = connected.map((d) => ({ ...d, name: names[d.uid] }))
   // Devices remembered but not currently connected are also listed (with their names)
   for (const [uid, name] of Object.entries(names)) {
@@ -352,7 +354,11 @@ function registerIpc(): void {
    */
   ipcMain.handle('serial:diagnose', async () => {
     const devices = await engine.listDevices()
-    const blocked = devices.find((d) => d.accessible === false)
+    // Built-in ports are root-owned on nearly every Linux PC: only a USB interface,
+    // or a port the user actually routes to, is worth a warning.
+    const blocked = devices.find(
+      (d) => d.accessible === false && (d.vendorId || store.routes.some((r) => r.deviceUid === d.uid))
+    )
     if (!blocked) return { needsFix: false as const }
     const access = checkSerialAccess(blocked.path)
     const described = describeSerialProblem(
