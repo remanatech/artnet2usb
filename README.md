@@ -83,6 +83,15 @@ Every command accepts `--config <dir>` to point at a specific config directory, 
 
 The app looks for `config.json` next to the executable first, so it can travel on a USB stick between machines. If that directory isn't writable (e.g. Gatekeeper's "app translocation" for an unsigned macOS app), it falls back to the OS-standard per-user config directory. The GUI and the CLI share the exact same `config.json` when run from the same folder — build routes visually, then run them headless, or vice versa.
 
+## Usage data and privacy
+
+The desktop app sends anonymous usage data and error reports to the Relackout team. It is on by default, the app tells you on first launch, and you can switch it off at any time under **Menu → Send anonymous usage data**. When you do, sending stops and the records of that install are deleted from the server. The CLI sends nothing.
+
+- **Sent:** a random install ID, app version, operating system, UI language, country (derived from the connection; the IP address is not stored), USB chip IDs, how many routes and universes are in use, when the app is open, and error messages with paths, names and addresses removed.
+- **Never sent:** DMX data, device names or serial numbers, network names, or anything about your files.
+
+**Menu → Report a problem** sends only what you write, plus the diagnostics report if you leave it ticked; you can read that report first. The app also asks GitHub once a day whether a newer version exists, and shows one Relackout offer the first time you close it. The code is in [`app/telemetry.ts`](app/telemetry.ts).
+
 ## Building from source
 
 ```bash

@@ -83,6 +83,10 @@ Ogni comando accetta `--config <dir>` per puntare a una specifica directory di c
 
 L'app cerca prima `config.json` accanto all'eseguibile, così può viaggiare su una chiavetta USB tra diverse macchine. Se quella directory non è scrivibile (ad esempio a causa della "app translocation" di Gatekeeper per un'app macOS non firmata), l'app ricade sulla directory di configurazione per-utente standard del sistema operativo. La GUI e la CLI condividono esattamente lo stesso `config.json` quando vengono eseguite dalla stessa cartella — costruisci i routing visualmente, poi eseguili in headless, o viceversa.
 
+## Dati di utilizzo e privacy
+
+L’app desktop invia per impostazione predefinita dati di utilizzo anonimi e segnalazioni di errore (ID di installazione casuale, versione, sistema operativo, lingua, paese, ID dei chip USB, numero di route e universi, messaggi di errore ripuliti). Lo comunica al primo avvio. Per disattivarlo: **Menu → Invia dati di utilizzo anonimi**; i dati di quell’installazione vengono eliminati. Dati DMX, indirizzi IP, nomi dei dispositivi e numeri di serie non vengono conservati. La CLI non invia nulla. [Dettagli (EN)](README.md#usage-data-and-privacy)
+
 ## Compilazione dai sorgenti
 
 ```bash

@@ -1,5 +1,6 @@
 import dgram from 'node:dgram'
 import os from 'node:os'
+import type { ListenerStats } from '../shared/diagnostics'
 import type { ArtNetNode, SeenUniverse } from '../shared/types'
 
 /**
@@ -72,6 +73,7 @@ export class ArtNetListener {
   private nodes = new Map<string, ArtNetNode>()
   private pollTimer: NodeJS.Timeout | null = null
   private onFrame: ((u: number, data: Buffer) => void) | null = null
+  private stat: ListenerStats = { bound: false, error: null, dmxPackets: 0, lastDmxAt: null }
 
   start(onFrame?: (universe: number, data: Buffer) => void): void {
     if (this.socket) return
@@ -81,6 +83,8 @@ export class ArtNetListener {
       const dmx = parseArtDmx(msg)
       if (dmx) {
         const now = Date.now()
+        this.stat.dmxPackets++
+        this.stat.lastDmxAt = now
         let st = this.universes.get(dmx.universe)
         if (!st) {
           st = { sourceIp: rinfo.address, lastAt: now, data: Buffer.alloc(512), frames: 0, fps: 0, windowStart: now }
@@ -101,8 +105,13 @@ export class ArtNetListener {
       const node = parsePollReply(msg, rinfo.address)
       if (node) this.nodes.set(node.ip, node)
     })
-    sock.on('error', (err) => console.error('[artnet] socket error', err.message))
+    sock.on('error', (err: NodeJS.ErrnoException) => {
+      this.stat.error = err.code ?? err.message
+      console.error('[artnet] socket error', err.message)
+    })
     sock.bind(ARTNET_PORT, () => {
+      this.stat.bound = true
+      this.stat.error = null
       try {
         sock.setBroadcast(true)
       } catch {
@@ -148,6 +157,10 @@ export class ArtNetListener {
     return out.sort((a, b) => a.universe - b.universe)
   }
 
+  stats(): ListenerStats {
+    return { ...this.stat }
+  }
+
   listNodes(): ArtNetNode[] {
     return [...this.nodes.values()]
   }
@@ -163,5 +176,6 @@ export class ArtNetListener {
     this.pollTimer = null
     this.socket?.close()
     this.socket = null
+    this.stat.bound = false
   }
 }

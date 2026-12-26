@@ -86,10 +86,28 @@ export interface AppSettings {
   signalLossMs: number
 }
 
+/** A newer published release, when there is one. */
+export interface UpdateInfo {
+  version: string
+}
+
 export interface AppState {
   universes: SeenUniverse[]
   nodes: ArtNetNode[]
   devices: UsbDevice[]
   routes: RouteStatus[]
   settings: AppSettings
+  version: string
+  /** Anonymous usage data. On unless the user switches it off. */
+  telemetry: boolean
+  /** The first-run note about usage data has not been answered yet. */
+  showPrivacyNotice: boolean
+  update: UpdateInfo | null
+}
+
+/** Sent to the renderer when the user tries to close the window. */
+export interface CloseRequest {
+  liveRoutes: number
+  /** Address of the one-time offer page, or null when there is nothing to show. */
+  offerUrl: string | null
 }

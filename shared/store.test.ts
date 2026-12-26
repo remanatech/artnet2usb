@@ -88,4 +88,15 @@ describe('Store', () => {
     expect(store.routes).toEqual([])
     expect(store.deviceNames).toEqual({})
   })
+
+  it('meta: keeps the install id across restarts and survives a config without it', () => {
+    fs.writeFileSync(path.join(dir, 'config.json'), JSON.stringify({ routes: [route] }))
+    const id = new Store(dir).installId()
+    expect(id).toMatch(/^[0-9a-f-]{36}$/)
+    const again = new Store(dir)
+    expect(again.installId()).toBe(id)
+    expect(again.routes).toEqual([route])
+    again.setMeta({ telemetryOff: true, installId: undefined })
+    expect(new Store(dir).meta).toEqual({ telemetryOff: true })
+  })
 })

@@ -1,12 +1,14 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import type { AppState, RouteConfig, RouteStatus, SeenUniverse, UsbDevice } from '../shared/types'
+import type { AppState, CloseRequest, RouteConfig, RouteStatus, SeenUniverse, UsbDevice } from '../shared/types'
 import { LOCALE_OPTIONS, makeTranslate, translateError, type Locale, type Translate } from './locales'
 import { useLocale } from './lib/useLocale'
+import { AppMenu, CloseDialog, DiagnosticsDialog, FeedbackDialog, PrivacyDialog, type DialogName } from './Dialogs'
 
 declare global {
   interface Window {
     artnet2usb: {
       invoke: (channel: string, ...args: unknown[]) => Promise<unknown>
+      onCloseRequest: (cb: (request: unknown) => void) => () => void
       onPreviewFrame: (cb: (universe: number, data: number[]) => void) => () => void
     }
   }
@@ -22,6 +24,8 @@ const api = {
   freezeRoute: (id: string) => window.artnet2usb.invoke('routes:freeze', id) as Promise<AppState>,
   setSettings: (s: AppState['settings']) => window.artnet2usb.invoke('settings:set', s) as Promise<AppState>,
   setPreview: (u: number | null) => window.artnet2usb.invoke('preview:set', u),
+  setTelemetry: (on: boolean) => window.artnet2usb.invoke('telemetry:set', on) as Promise<AppState>,
+  ackPrivacy: () => window.artnet2usb.invoke('privacy:ack') as Promise<AppState>,
   openExternal: (url: string) => window.artnet2usb.invoke('app:openExternal', url),
   diagnoseSerial: () => window.artnet2usb.invoke('serial:diagnose') as Promise<SerialDiagnosis>,
   fixSerialPermissions: () => window.artnet2usb.invoke('serial:fixPermissions') as Promise<SerialFixResult>
@@ -113,8 +117,19 @@ export default function App() {
   // without this, an OS set to Turkish mangles English "SIGNAL" into "SİGNAL"
   useEffect(() => {
     document.documentElement.lang = locale
+    void window.artnet2usb.invoke('app:setLocale', locale)
   }, [locale])
   const [state, setState] = useState<AppState | null>(null)
+  const [dialog, setDialog] = useState<DialogName | null>(null)
+  const [closeRequest, setCloseRequest] = useState<CloseRequest | null>(null)
+  useEffect(
+    () =>
+      window.artnet2usb.onCloseRequest((r) => {
+        setDialog(null)
+        setCloseRequest(r as CloseRequest)
+      }),
+    []
+  )
   const [preview, setPreview] = useState<number | null>(null)
   const [error, setError] = useState<string | null>(null)
   // Click-select-pair flow: pick one broadcast + one device, one click builds and starts the route
@@ -164,8 +179,26 @@ export default function App() {
         <div className="flex items-center gap-3">
           <SettingsBar t={t} settings={state.settings} onChange={(s) => void run(() => api.setSettings(s))} />
           <LanguageSwitcher t={t} locale={locale} onChange={setLocale} />
+          <AppMenu
+            t={t}
+            version={state.version}
+            telemetry={state.telemetry}
+            onOpen={setDialog}
+            onTelemetry={(on) => void run(() => api.setTelemetry(on))}
+          />
         </div>
       </header>
+
+      {state.showPrivacyNotice && (
+        <div className="mx-4 mt-2 flex flex-wrap items-center gap-x-4 gap-y-2 rounded-lg border border-border-dark bg-surface-dark px-3 py-2.5 text-[13px] text-slate-300">
+          <p className="min-w-[18rem] flex-1 leading-relaxed">{t('noticeText')}</p>
+          <div className="flex gap-2">
+            <button className="btn" onClick={() => setDialog('privacy')}>{t('menuPrivacy')}</button>
+            <button className="btn" onClick={() => void run(() => api.setTelemetry(false))}>{t('noticeOff')}</button>
+            <button className="btn" onClick={() => void run(() => api.ackPrivacy())}>{t('noticeOk')}</button>
+          </div>
+        </div>
+      )}
 
       {error && (
         <div className="mx-4 mt-2 flex items-center justify-between rounded-lg border border-red-500/40 bg-red-500/10 px-3 py-1.5 text-xs text-red-300">
@@ -234,13 +267,32 @@ export default function App() {
 
       <footer className="flex items-center justify-between border-t border-border-dark px-4 py-2 text-[11px] text-slate-500">
         <span>{t('footerTagline')}</span>
+        {state.update && (
+          <button className="font-bold text-amber-300 hover:text-amber-200" onClick={() => void api.openExternal('https://www.relackout.com/usb-dmx/#downloads')}>
+            {t('updateAvailable', { v: state.update.version })}
+          </button>
+        )}
         <button
-          className="font-bold text-primary hover:underline"
+          className="font-bold text-primary hover:text-slate-100"
           onClick={() => void api.openExternal('https://relackout.com')}
         >
           relackout.com →
         </button>
       </footer>
+
+      {dialog === 'diagnostics' && <DiagnosticsDialog t={t} locale={locale} onClose={() => setDialog(null)} onReport={() => setDialog('feedback')} />}
+      {dialog === 'feedback' && <FeedbackDialog t={t} onClose={() => setDialog(null)} />}
+      {dialog === 'privacy' && <PrivacyDialog t={t} onClose={() => setDialog(null)} />}
+      {closeRequest && (
+        <CloseDialog
+          t={t}
+          request={closeRequest}
+          onStay={() => {
+            setCloseRequest(null)
+            void window.artnet2usb.invoke('close:answer', false)
+          }}
+        />
+      )}
     </div>
   )
 }

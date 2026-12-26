@@ -83,6 +83,15 @@ Her komut, belirli bir yapılandırma dizinini işaret etmek için `--config <di
 
 Uygulama, makineler arasında bir USB bellekte taşınabilmesi için önce çalıştırılabilir dosyanın yanındaki `config.json` dosyasına bakar. Bu dizin yazılabilir değilse (örneğin imzasız bir macOS uygulaması için Gatekeeper'ın "app translocation" özelliği), işletim sisteminin standart kullanıcı başına yapılandırma dizinine geri döner. GUI ve CLI, aynı klasörden çalıştırıldıklarında tamamen aynı `config.json` dosyasını paylaşır — rotaları görsel olarak oluşturup başsız çalıştırabilir, ya da tam tersini yapabilirsiniz.
 
+## Kullanım verisi ve gizlilik
+
+Masaüstü uygulaması Relackout ekibine anonim kullanım verisi ve hata raporu gönderir. Bu ayar varsayılan olarak açıktır, uygulama ilk açılışta bunu bildirir ve **Menü → Anonim kullanım verisi gönder** ile istediğiniz zaman kapatabilirsiniz. Kapattığınızda gönderim durur ve o kuruluma ait kayıtlar sunucudan silinir. CLI hiçbir veri göndermez.
+
+- **Gönderilenler:** rastgele bir kurulum numarası, uygulama sürümü, işletim sistemi, arayüz dili, ülke (bağlantıdan belirlenir, IP adresi saklanmaz), USB çip kimlikleri, kullanılan rota ve universe sayısı, uygulamanın açık olduğu zamanlar, yolları, adları ve adresleri çıkarılmış hata mesajları.
+- **Hiçbir zaman gönderilmeyenler:** DMX verisi, cihaz adları ve seri numaraları, ağ adları, dosyalarınızla ilgili bilgiler.
+
+**Menü → Sorun bildir** yalnızca yazdıklarınızı ve işaretli bırakırsanız teşhis raporunu gönderir; raporu önceden okuyabilirsiniz. Uygulama ayrıca günde bir kez GitHub'a yeni sürüm olup olmadığını sorar ve ilk kapatışınızda bir kez Relackout teklifi gösterir. Kod: [`app/telemetry.ts`](app/telemetry.ts).
+
 ## Kaynaktan derleme
 
 ```bash

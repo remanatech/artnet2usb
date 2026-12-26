@@ -10,3 +10,12 @@ ReactDOM.createRoot(document.getElementById('root')!).render(
     <App />
   </React.StrictMode>
 )
+
+// Errors in the interface reach the same log (and, when allowed, the same report) as the main process.
+window.addEventListener('error', (e) => {
+  void window.artnet2usb.invoke('telemetry:rendererError', e.message, e.error instanceof Error ? e.error.stack : undefined)
+})
+window.addEventListener('unhandledrejection', (e) => {
+  const err = e.reason
+  void window.artnet2usb.invoke('telemetry:rendererError', err instanceof Error ? err.message : String(err), err instanceof Error ? err.stack : undefined)
+})

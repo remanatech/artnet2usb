@@ -1,4 +1,5 @@
-import { app, BrowserWindow, ipcMain, shell } from 'electron'
+import { app, BrowserWindow, ipcMain, powerMonitor, session, shell } from 'electron'
+import os from 'node:os'
 import path from 'node:path'
 import { ArtNetListener } from './artnet'
 import { DmxOutputEngine } from './dmxOutput'
@@ -12,7 +13,11 @@ import {
 } from '../shared/serialPermissions'
 import { spawn } from 'node:child_process'
 import { userInfo } from 'node:os'
-import type { AppState, RouteConfig, RouteStatus, UsbDevice } from '../shared/types'
+import { formatReport, isNewerVersion, type DiagnosticsData, type LogEntry } from '../shared/diagnostics'
+import { scrub } from '../shared/scrub'
+import { fetchLatestVersion, isOfferAvailable, offerUrl } from './online'
+import { Telemetry, postJson } from './telemetry'
+import type { AppState, CloseRequest, RouteConfig, RouteStatus, UpdateInfo, UsbDevice } from '../shared/types'
 
 /** os.userInfo() throws when the uid has no passwd entry (some containers). */
 function currentUsername(): string {
@@ -27,6 +32,29 @@ let win: BrowserWindow | null = null
 const listener = new ArtNetListener()
 let store: Store
 let engine: DmxOutputEngine
+let telemetry: Telemetry
+let locale = 'en'
+let update: UpdateInfo | null = null
+
+/** Development builds can point at a local API. */
+const API_BASE = (!app.isPackaged && process.env.A2U_API_URL) || 'https://api.relackout.com'
+/** Long enough to read the first-run note; until then nothing is sent. */
+const NOTICE_GRACE_MS = 2 * 60_000
+const UPDATE_CHECK_MS = 24 * 60 * 60_000
+
+/** Last errors, shown on the diagnostics screen. Memory only. */
+const log: LogEntry[] = []
+function logError(source: 'main' | 'renderer' | 'route', err: unknown): void {
+  const message = `${source}: ${err instanceof Error ? err.message : String(err)}`
+  console.error(`[${source}]`, err)
+  if (log[log.length - 1]?.message !== message) log.push({ at: Date.now(), message })
+  if (log.length > 30) log.shift()
+  telemetry?.error(source, err)
+}
+
+// A stray socket or serial error must not take a running show down with it.
+process.on('uncaughtException', (err) => logError('main', err))
+process.on('unhandledRejection', (err) => logError('main', err))
 
 /** Preview subscription: frames stream to the renderer for whichever universe it's watching (throttled). */
 let previewUniverse: number | null = null
@@ -53,9 +81,124 @@ function createWindow(): void {
     void win.loadFile(path.join(__dirname, '../renderer/index.html'))
   }
   win.webContents.setWindowOpenHandler(({ url }) => {
-    void shell.openExternal(url)
+    if (/^https?:\/\//.test(url)) {
+      if (closing) telemetry.event('offer_clicked')
+      void shell.openExternal(url)
+    }
     return { action: 'deny' }
   })
+  win.webContents.on('render-process-gone', (_e, details) => {
+    if (details.reason === 'clean-exit') return
+    logError('renderer', new Error(`render-process-gone: ${details.reason}`))
+    // Output runs in the main process and keeps going; only the window needs to come back.
+    if (!quitting && win && !win.isDestroyed()) win.reload()
+  })
+  win.on('close', onWindowClose)
+  win.on('closed', () => {
+    win = null
+  })
+}
+
+/** A close dialog is open in the renderer. */
+let closing = false
+/** The user confirmed, or the system is shutting down: let windows close. */
+let quitting = false
+
+/**
+ * Asks before closing when output is live, and the first time to show the
+ * one-time offer. Any doubt (renderer not answering, no connection) means the
+ * window simply closes.
+ */
+function onWindowClose(e: Electron.Event): void {
+  if (quitting) return
+  e.preventDefault()
+  if (closing) return
+  closing = true
+  void askBeforeClose()
+}
+
+async function askBeforeClose(): Promise<void> {
+  const liveRoutes = store.routes.filter((r) => engine.isActive(r.id)).length
+  const offer = !store.meta.offerShown && (await isOfferAvailable())
+  if (!win || win.isDestroyed() || (!offer && liveRoutes === 0)) return finishQuit()
+
+  const answered = new Promise<boolean>((resolve) => {
+    const timer = setTimeout(() => resolve(false), 1500)
+    ipcMain.once('close:ack', () => {
+      clearTimeout(timer)
+      resolve(true)
+    })
+  })
+  const request: CloseRequest = { liveRoutes, offerUrl: offer ? offerUrl(locale) : null }
+  if (win.isMinimized()) win.restore()
+  win.webContents.send('close:request', request)
+  if (!(await answered)) {
+    ipcMain.removeAllListeners('close:ack')
+    return finishQuit()
+  }
+  if (offer) {
+    store.setMeta({ offerShown: true })
+    telemetry.event('offer_shown')
+  }
+}
+
+function finishQuit(): void {
+  closing = false
+  quitting = true
+  app.quit()
+}
+
+async function collectDiagnostics(): Promise<DiagnosticsData> {
+  const state = await buildState()
+  const interfaces = Object.entries(os.networkInterfaces()).flatMap(([name, list]) =>
+    (list ?? []).filter((i) => i.family === 'IPv4' && !i.internal).map((i) => ({ name, address: i.address, netmask: i.netmask }))
+  )
+  return {
+    app: {
+      version: app.getVersion(),
+      platform: process.platform,
+      arch: process.arch,
+      osVersion: osVersion(),
+      electron: process.versions.electron ?? '',
+      uptimeSec: Math.round(process.uptime())
+    },
+    interfaces,
+    listener: listener.stats(),
+    universes: state.universes,
+    nodes: state.nodes,
+    devices: state.devices,
+    routes: state.routes,
+    settings: state.settings,
+    log
+  }
+}
+
+const osVersion = (): string => process.getSystemVersion?.() ?? os.release()
+
+const appContext = () => ({
+  app_version: app.getVersion(),
+  platform: process.platform,
+  arch: process.arch,
+  os_version: osVersion(),
+  locale
+})
+
+/** Counts and chip ids only: no names, serial numbers or addresses. */
+async function usageSnapshot(): Promise<Record<string, unknown>> {
+  const devices = await engine.listDevices().catch(() => [])
+  const live = store.routes.filter((r) => engine.isActive(r.id))
+  return {
+    routes: store.routes.length,
+    live_routes: live.length,
+    universes: listener.list().length,
+    devices: devices.filter((d) => d.vendorId).slice(0, 8).map((d) => `${d.vendorId}:${d.productId ?? '?'}`.toLowerCase()),
+    protocols: [...new Set(live.map((r) => r.protocol))]
+  }
+}
+
+async function checkForUpdate(): Promise<void> {
+  const latest = await fetchLatestVersion()
+  update = latest && isNewerVersion(latest, app.getVersion()) ? { version: latest } : null
 }
 
 async function buildState(): Promise<AppState> {
@@ -74,11 +217,65 @@ async function buildState(): Promise<AppState> {
     nodes: listener.listNodes(),
     devices,
     routes,
-    settings: store.settings
+    settings: store.settings,
+    version: app.getVersion(),
+    telemetry: !store.meta.telemetryOff,
+    showPrivacyNotice: !store.meta.privacyNoticeSeen,
+    update
   }
 }
 
 function registerIpc(): void {
+  ipcMain.handle('app:setLocale', (_e, l: string) => {
+    if (/^[a-z]{2}$/.test(l)) locale = l
+  })
+
+  ipcMain.handle('telemetry:set', (_e, on: boolean) => {
+    const changed = on === !!store.meta.telemetryOff
+    store.setMeta({ telemetryOff: !on, privacyNoticeSeen: true })
+    if (on) telemetry.start()
+    else if (changed) {
+      // Reads the id before it is cleared; the request itself may take its time.
+      if (store.meta.installId) void telemetry.optOut()
+      else telemetry.stop()
+      // A later opt-in starts as a new, unlinkable install.
+      store.setMeta({ installId: undefined })
+    }
+    return buildState()
+  })
+
+  ipcMain.handle('privacy:ack', () => {
+    store.setMeta({ privacyNoticeSeen: true })
+    telemetry.start()
+    return buildState()
+  })
+
+  ipcMain.handle('telemetry:rendererError', (_e, message: string, stack?: string) => {
+    const err = new Error(String(message).slice(0, 1000))
+    err.stack = stack ? String(stack).slice(0, 8000) : undefined
+    logError('renderer', err)
+  })
+
+  ipcMain.handle('diagnostics:get', async (_e, opened: boolean) => {
+    if (opened) telemetry.event('diagnostics_opened')
+    const data = await collectDiagnostics()
+    return { data, report: scrub(formatReport(data), { home: os.homedir(), username: currentUsername() }) }
+  })
+
+  // Works with usage data switched off too: the user writes and sends this on purpose.
+  ipcMain.handle('feedback:send', (_e, f: { message: string; email?: string; diagnostics?: string }) =>
+    postJson(
+      `${API_BASE}/v1/tools/artnet2usb/feedback`,
+      { ...appContext(), message: f.message, email: f.email || null, diagnostics: f.diagnostics || null },
+      10_000
+    )
+  )
+
+  ipcMain.handle('close:answer', (_e, quit: boolean) => {
+    if (quit) finishQuit()
+    else closing = false
+  })
+
   ipcMain.handle('state:get', () => buildState())
 
   ipcMain.handle('devices:rename', (_e, uid: string, name: string) => {
@@ -108,7 +305,9 @@ function registerIpc(): void {
     try {
       await engine.start(route)
       store.upsertRoute({ ...route, enabled: true })
+      telemetry.event('route_started', { protocol: route.protocol, hz: route.hz })
     } catch (err) {
+      logError('route', err)
       throw new Error(err instanceof Error ? err.message : String(err))
     }
     return buildState()
@@ -217,8 +416,28 @@ void app.whenReady().then(async () => {
       win.webContents.send('preview:frame', universe, [...data])
     }
   })
+  telemetry = new Telemetry({
+    apiBase: API_BASE,
+    installId: () => store.installId(),
+    enabled: () => !store.meta.telemetryOff,
+    context: appContext,
+    snapshot: usageSnapshot,
+    home: os.homedir(),
+    username: currentUsername()
+  })
   registerIpc()
+  // The offer page may use the clipboard for its coupon; nothing else is granted.
+  session.defaultSession.setPermissionRequestHandler((_wc, permission, done) => {
+    done(permission === 'clipboard-sanitized-write')
+  })
   createWindow()
+  setTimeout(() => telemetry.start(), store.meta.privacyNoticeSeen ? 3000 : NOTICE_GRACE_MS)
+  void checkForUpdate()
+  setInterval(() => void checkForUpdate(), UPDATE_CHECK_MS)
+  // Never hold up a system shutdown with a dialog (Windows skips 'close' there by itself).
+  powerMonitor.on('shutdown', () => {
+    quitting = true
+  })
   // Automatically start saved routes that are enabled (if the device is connected)
   for (const r of store.routes) {
     if (r.enabled) await engine.start(r).catch(() => {})
@@ -228,8 +447,19 @@ void app.whenReady().then(async () => {
   })
 })
 
-app.on('window-all-closed', () => {
-  void engine?.stopAll()
-  listener.stop()
-  app.quit()
+app.on('window-all-closed', () => app.quit())
+
+/** Runs on every way out (window closed, Cmd+Q, menu), exactly once. */
+let cleaned = false
+app.on('will-quit', (e) => {
+  if (cleaned) return
+  cleaned = true
+  e.preventDefault()
+  void (async () => {
+    // Ports first: the DMX line must be released even if the network is slow.
+    await engine?.stopAll().catch(() => {})
+    listener.stop()
+    await telemetry?.close()
+    app.exit(0)
+  })()
 })

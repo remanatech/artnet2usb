@@ -83,6 +83,10 @@ Chaque commande accepte `--config <dir>` pour pointer vers un répertoire de con
 
 L'application recherche d'abord `config.json` à côté de l'exécutable, afin de pouvoir voyager sur une clé USB entre plusieurs machines. Si ce répertoire n'est pas accessible en écriture (par exemple à cause de la « translocation d'application » de Gatekeeper pour une app macOS non signée), elle se rabat sur le répertoire de configuration standard par utilisateur du système d'exploitation. L'interface graphique et la CLI partagent exactement le même `config.json` lorsqu'elles sont exécutées depuis le même dossier — construisez des routes visuellement, puis exécutez-les sans interface, ou inversement.
 
+## Données d’utilisation et confidentialité
+
+L’application de bureau envoie par défaut des données d’utilisation anonymes et des rapports d’erreur (identifiant d’installation aléatoire, version, système, langue, pays, identifiants de puces USB, nombre de routes et d’univers, messages d’erreur nettoyés). Elle l’indique au premier lancement. Pour désactiver : **Menu → Envoyer des données d’utilisation anonymes** ; les données de cette installation sont alors supprimées. Les données DMX, adresses IP, noms d’appareils et numéros de série ne sont pas conservés. La CLI n’envoie rien. [Détails (EN)](README.md#usage-data-and-privacy)
+
 ## Compilation depuis les sources
 
 ```bash

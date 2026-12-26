@@ -83,6 +83,10 @@ artnet2usb-cli auto --protocol enttec-pro --hz 40
 
 应用会优先在可执行文件所在目录查找 `config.json`，因此它可以随 U 盘在不同机器间移动。如果该目录不可写（例如未签名 macOS 应用的 Gatekeeper「应用程序转移」机制），则会回退到操作系统标准的按用户配置目录。当从同一文件夹运行时，GUI 与 CLI 共享完全相同的 `config.json`——可以先在图形界面中可视化搭建路由，再以无界面方式运行，反之亦然。
 
+## 使用数据与隐私
+
+桌面应用默认发送匿名使用数据和错误报告（随机安装 ID、版本、操作系统、语言、国家/地区、USB 芯片 ID、路由和 universe 数量、经过清理的错误信息），并在首次启动时告知。关闭方法：**Menu → Send anonymous usage data**，该安装的数据随即被删除。不保存 DMX 数据、IP 地址、设备名称或序列号。CLI 不发送任何数据。[详情（英文）](README.md#usage-data-and-privacy)
+
 ## 从源码构建
 
 ```bash

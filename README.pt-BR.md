@@ -83,6 +83,10 @@ Todo comando aceita `--config <dir>` para apontar para um diretório de configur
 
 O aplicativo procura primeiro por `config.json` ao lado do executável, para que possa viajar em um pendrive USB entre máquinas. Se esse diretório não for gravável (por exemplo, devido à "translocação de app" do Gatekeeper para um app macOS não assinado), ele recorre ao diretório de configuração padrão do sistema operacional por usuário. A GUI e a CLI compartilham exatamente o mesmo `config.json` quando executadas a partir da mesma pasta — monte rotas visualmente e depois as execute em modo headless, ou vice-versa.
 
+## Dados de uso e privacidade
+
+O aplicativo de desktop envia por padrão dados de uso anônimos e relatórios de erro (ID de instalação aleatório, versão, sistema operacional, idioma, país, IDs de chips USB, número de rotas e universos, mensagens de erro limpas). Ele avisa na primeira execução. Para desativar: **Menu → Send anonymous usage data**; os dados dessa instalação são excluídos. Dados DMX, endereços IP, nomes de dispositivos e números de série não são armazenados. A CLI não envia nada. [Detalhes (EN)](README.md#usage-data-and-privacy)
+
 ## Compilando a partir do código-fonte
 
 ```bash

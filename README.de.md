@@ -83,6 +83,10 @@ Jeder Befehl akzeptiert `--config <dir>`, um ein bestimmtes Konfigurationsverzei
 
 Die App sucht zuerst neben der ausführbaren Datei nach `config.json`, damit sie auf einem USB-Stick zwischen Rechnern wandern kann. Ist dieses Verzeichnis nicht beschreibbar (z. B. wegen Gatekeepers „App-Translokation" bei einer unsignierten macOS-App), weicht sie auf das für das Betriebssystem übliche, benutzerbezogene Konfigurationsverzeichnis aus. GUI und CLI teilen sich dieselbe `config.json`, wenn sie aus demselben Ordner heraus ausgeführt werden — legen Sie Routen visuell an und führen Sie sie dann headless aus, oder umgekehrt.
 
+## Nutzungsdaten und Datenschutz
+
+Die Desktop-App sendet standardmäßig anonyme Nutzungsdaten und Fehlerberichte (zufällige Installations-ID, Version, Betriebssystem, Sprache, Land, USB-Chip-IDs, Anzahl der Routen und Universen, bereinigte Fehlermeldungen). Sie weist beim ersten Start darauf hin. Abschalten: **Menü → Anonyme Nutzungsdaten senden**; die Daten dieser Installation werden dann gelöscht. DMX-Daten, IP-Adressen, Gerätenamen und Seriennummern werden nicht gespeichert. Die CLI sendet nichts. [Details (EN)](README.md#usage-data-and-privacy)
+
 ## Aus dem Quellcode erstellen
 
 ```bash
