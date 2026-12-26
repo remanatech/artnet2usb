@@ -146,12 +146,10 @@ async function buildCliBinaries() {
   try {
     for (const target of cliTargetList()) {
       const out = path.join(OUT_DIR, `artnet2usb-cli-${version}-${targetSuffix(target)}`)
-      // armv7 (32-bit Raspberry Pi): bytecode generation needs a "fabricator" node of the
-      // same architecture on the host; since no armv7 node binary is published for
-      // macOS/Windows, cross-building only works without bytecode (the code ships as
-      // plain JS in the snapshot instead).
-      const extra = target.includes('armv7') ? ['--no-bytecode', '--public'] : []
-      npx('pkg', [PKG_CONFIG, '--target', target, ...extra, '--output', out])
+      // No V8 bytecode: a cache generated on this host is rejected on other platforms
+      // ("V8 rejected the bytecode cache") and the binary then does not start at all.
+      // The source is public anyway, so it ships as plain JS.
+      npx('pkg', [PKG_CONFIG, '--target', target, '--no-bytecode', '--public', '--public-packages', '*', '--output', out])
       console.log(`✓ ${path.relative(root, out)}`)
       // Windows target (PE .exe): embed the icon + version info.
       if (target.includes('win') && out.endsWith('.exe')) embedWinResources(out)
