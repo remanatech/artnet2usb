@@ -49,7 +49,7 @@
 | GUI · Windows | `Relackout-ArtNet2USB-<ver>-portable.exe` | 便携版——无需安装，直接运行。 |
 | GUI · macOS | `Relackout-ArtNet2USB-<ver>-<arch>.dmg` | 拖拽安装，无需安装程序。 |
 | GUI · Linux | `Relackout-ArtNet2USB-<ver>-<arch>.AppImage` | 执行 `chmod +x` 后运行即可。 |
-| CLI · 全平台 | `artnet2usb-cli-<ver>-<platform>[.exe]` | 真正独立的二进制文件——运行无需 Node.js。覆盖 macOS（arm64/x64）、Linux（x64/arm64/armv7l，含树莓派）以及 Windows（x64）。 |
+| CLI · 全平台 | `artnet2usb-cli-<ver>-<platform>[.exe]` | 真正独立的二进制文件——运行无需 Node.js。覆盖 macOS（arm64/x64）、Linux（x64/arm64，含树莓派）以及 Windows（x64）。 |
 
 > **未签名构建。** 发行版并未进行代码签名。首次启动时，macOS 需要*右键点击 → 打开*，Windows SmartScreen 需要点击*更多信息 → 仍要运行*。
 

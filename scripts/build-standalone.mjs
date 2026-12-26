@@ -36,13 +36,16 @@ const TMP_DIR = path.join(root, '.standalone-tmp')
 const PKG_CONFIG = path.join(root, '.standalone-pkg.config.json')
 const ICON_ICO = path.join(root, 'build', 'icon.ico')
 
-/** pkg target → output filename suffix. armv7l = Raspberry Pi (32-bit OS). */
+/**
+ * pkg target → output filename suffix.
+ * No 32-bit ARM: pkg only offers a static Node there, which cannot load serialport's
+ * native module, so the binary never started. Those boards can run `npx artnet2usb-cli`.
+ */
 const CLI_TARGETS = {
   'node22-macos-arm64': 'macos-arm64',
   'node22-macos-x64': 'macos-x64',
   'node22-linux-x64': 'linux-x64',
   'node22-linux-arm64': 'linux-arm64',
-  'node22-linuxstatic-armv7': 'linux-armv7l',
   'node22-win-x64': 'win-x64.exe'
 }
 

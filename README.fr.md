@@ -49,7 +49,7 @@ Des binaires précompilés, en fichier unique et sans installateur, pour Windows
 | GUI · Windows | `Relackout-ArtNet2USB-<ver>-portable.exe` | Portable — aucun installateur, il suffit de l'exécuter. |
 | GUI · macOS | `Relackout-ArtNet2USB-<ver>-<arch>.dmg` | Glisser-déposer, aucun installateur. |
 | GUI · Linux | `Relackout-ArtNet2USB-<ver>-<arch>.AppImage` | `chmod +x` puis exécuter. |
-| CLI · toutes plateformes | `artnet2usb-cli-<ver>-<platform>[.exe]` | Un véritable binaire autonome — Node.js n'est pas requis. Couvre macOS (arm64/x64), Linux (x64/arm64/armv7l — y compris Raspberry Pi) et Windows (x64). |
+| CLI · toutes plateformes | `artnet2usb-cli-<ver>-<platform>[.exe]` | Un véritable binaire autonome — Node.js n'est pas requis. Couvre macOS (arm64/x64), Linux (x64/arm64 — y compris Raspberry Pi) et Windows (x64). |
 
 > **Binaires non signés.** Les versions publiées ne sont pas signées. Au premier lancement, macOS nécessite un *clic droit → Ouvrir*, et Windows SmartScreen nécessite *Informations complémentaires → Exécuter quand même*.
 

@@ -49,7 +49,7 @@ Windows、macOS、Linux（CLI については Raspberry Pi を含む）向けの
 | GUI · Windows | `Relackout-ArtNet2USB-<ver>-portable.exe` | ポータブル — インストーラー不要、実行するだけです。 |
 | GUI · macOS | `Relackout-ArtNet2USB-<ver>-<arch>.dmg` | ドラッグ＆ドロップ、インストーラー不要。 |
 | GUI · Linux | `Relackout-ArtNet2USB-<ver>-<arch>.AppImage` | `chmod +x` を実行してから起動してください。 |
-| CLI · 全プラットフォーム | `artnet2usb-cli-<ver>-<platform>[.exe]` | Node.js 不要の、正真正銘のスタンドアロンバイナリです。macOS（arm64/x64）、Linux（x64/arm64/armv7l — Raspberry Pi を含む）、Windows（x64）に対応しています。 |
+| CLI · 全プラットフォーム | `artnet2usb-cli-<ver>-<platform>[.exe]` | Node.js 不要の、正真正銘のスタンドアロンバイナリです。macOS（arm64/x64）、Linux（x64/arm64 — Raspberry Pi を含む）、Windows（x64）に対応しています。 |
 
 > **署名されていないビルド。** リリースはコード署名されていません。初回起動時、macOS では*右クリック → 開く*、Windows の SmartScreen では*詳細情報 → 実行*が必要です。
 

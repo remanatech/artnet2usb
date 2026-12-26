@@ -49,7 +49,7 @@ Windows, macOS ve Linux için (CLI'de Raspberry Pi dahil) önceden derlenmiş, t
 | GUI · Windows | `Relackout-ArtNet2USB-<ver>-portable.exe` | Taşınabilir — kurulum yok, yalnızca çalıştırın. |
 | GUI · macOS | `Relackout-ArtNet2USB-<ver>-<arch>.dmg` | Sürükle bırak, kurulum yok. |
 | GUI · Linux | `Relackout-ArtNet2USB-<ver>-<arch>.AppImage` | `chmod +x` yapıp çalıştırın. |
-| CLI · tüm platformlar | `artnet2usb-cli-<ver>-<platform>[.exe]` | Gerçek, bağımsız bir ikili dosya — Node.js gerekmez. macOS (arm64/x64), Linux (x64/arm64/armv7l — Raspberry Pi dahil) ve Windows (x64) platformlarını kapsar. |
+| CLI · tüm platformlar | `artnet2usb-cli-<ver>-<platform>[.exe]` | Gerçek, bağımsız bir ikili dosya — Node.js gerekmez. macOS (arm64/x64), Linux (x64/arm64 — Raspberry Pi dahil) ve Windows (x64) platformlarını kapsar. |
 
 > **İmzasız derlemeler.** Sürümler kod imzalı değildir. İlk çalıştırmada macOS *sağ tık → Aç* işlemini, Windows SmartScreen ise *Diğer bilgiler → Yine de çalıştır* seçeneğini gerektirir.
 
